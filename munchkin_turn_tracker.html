@@ -1,0 +1,452 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Munchkin Companion Pro</title>
+  <!-- Tailwind CSS for rich, modern design utility classes -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- SortableJS for smooth touch-friendly list reordering -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.2/Sortable.min.js"></script>
+  <!-- Google Fonts for adventure-themed typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;800&family=Quicksand:wght@500;700&display=swap" rel="stylesheet">
+  
+  <style>
+    body {
+      font-family: 'Quicksand', sans-serif;
+      overscroll-behavior-y: contain; /* Prevents frustrating pull-to-refresh gestures on mobile */
+    }
+    .fantasy-title {
+      font-family: 'Cinzel', serif;
+    }
+    .sortable-ghost {
+      opacity: 0.3;
+      background-color: #1e293b !important;
+      border: 2px dashed #f59e0b !important;
+    }
+    .pulse-glow {
+      animation: gold-pulse 2s infinite alternate;
+    }
+    @keyframes gold-pulse {
+      0% {
+        box-shadow: 0 0 5px rgba(245, 158, 11, 0.2);
+        border-color: rgba(245, 158, 11, 0.5);
+      }
+      100% {
+        box-shadow: 0 0 20px rgba(245, 158, 11, 0.6);
+        border-color: rgba(245, 158, 11, 1);
+      }
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen flex flex-col justify-between select-none">
+
+  <!-- Header -->
+  <header class="bg-slate-900 border-b border-amber-600/30 p-4 sticky top-0 z-30 shadow-md">
+    <div class="max-w-md mx-auto flex justify-between items-center">
+      <div class="flex flex-col">
+        <h1 class="fantasy-title text-2xl font-black text-amber-500 tracking-wider">MUNCHKIN</h1>
+        <span class="text-[10px] text-slate-400 font-bold tracking-widest uppercase">Companion Tool</span>
+      </div>
+      <!-- Mode Status Badge -->
+      <div id="game-status-badge" class="px-3 py-1 rounded-full text-xs font-bold border transition-all duration-300">
+        <!-- Injected via JavaScript -->
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="max-w-md w-full mx-auto p-4 flex-grow space-y-4 pb-48">
+    
+    <!-- Player Creator Board (Shown only in Setup mode) -->
+    <section id="add-player-card" class="bg-slate-900/90 p-4 rounded-2xl border border-slate-800 shadow-xl transition-all duration-300">
+      <h2 class="text-sm font-bold text-amber-400 uppercase tracking-wider mb-2">Assemble Your Party</h2>
+      <form id="add-player-form" class="flex gap-2">
+        <input 
+          type="text" 
+          id="player-name-input" 
+          placeholder="Enter hero name..." 
+          required
+          maxlength="14"
+          class="flex-grow bg-slate-950 border border-slate-800 rounded-xl px-4 py-3 text-slate-100 placeholder-slate-600 focus:outline-none focus:ring-2 focus:ring-amber-500 text-base"
+        >
+        <button 
+          type="submit" 
+          class="bg-amber-600 hover:bg-amber-500 text-slate-950 font-black px-6 py-3 rounded-xl transition-all active:scale-95 shadow-lg text-base"
+        >
+          Join
+        </button>
+      </form>
+    </section>
+
+    <!-- State Guidelines Tip -->
+    <div id="tip-bar" class="text-center text-[11px] text-slate-500 tracking-wider uppercase font-medium bg-slate-900/40 py-2 rounded-lg border border-slate-900/50">
+      <!-- Injected by state -->
+    </div>
+
+    <!-- Active Party/Players Vertical Stack -->
+    <section id="players-list" class="space-y-3">
+      <!-- Dynamic list generation -->
+    </section>
+
+    <!-- Empty State Representation -->
+    <div id="empty-state" class="text-center py-12 text-slate-500">
+      <div class="text-4xl mb-2">⚔️</div>
+      <p class="text-lg font-bold">The Dungeon is Quiet.</p>
+      <p class="text-xs text-slate-600 max-w-xs mx-auto mt-1">Add adventure companions using the form above to start managing levels, turns, and game stats!</p>
+    </div>
+
+  </main>
+
+  <!-- Floating Console Control Panels (Z-Index Fixed Elements) -->
+  <div class="fixed bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-slate-950 via-slate-950/95 to-transparent z-40">
+    <div class="max-w-md mx-auto space-y-3">
+      
+      <!-- Start/Pause Primary Play Toggle -->
+      <div id="primary-state-trigger-container">
+        <!-- Injected via JavaScript based on status -->
+      </div>
+
+      <!-- Turn Rotation Navigation System (Only shown when active) -->
+      <div id="turn-navigation-panel" class="grid grid-cols-5 gap-2 transition-all duration-300 transform scale-95 opacity-0 pointer-events-none">
+        <button 
+          onclick="prevTurn()" 
+          class="col-span-1 bg-slate-900 hover:bg-slate-800 text-slate-300 font-bold py-4 rounded-2xl border border-slate-800 active:scale-95 transition-all flex items-center justify-center shadow-lg"
+          title="Previous Turn"
+        >
+          ◀
+        </button>
+        <button 
+          onclick="nextTurn()" 
+          class="col-span-4 bg-gradient-to-r from-amber-500 to-amber-600 text-slate-950 font-black tracking-widest text-base py-4 rounded-2xl active:scale-[0.98] transition-all flex justify-center items-center gap-2 border border-amber-400 shadow-xl shadow-amber-500/10"
+        >
+          NEXT TURN ➔
+        </button>
+      </div>
+
+      <!-- Quick Reset Utilities / Subsystem Footer -->
+      <div class="flex gap-2 justify-center">
+        <button 
+          onclick="resetLevels()" 
+          class="flex-1 bg-slate-950 hover:bg-slate-900 text-slate-500 font-bold py-2 rounded-xl text-[10px] tracking-wider uppercase border border-slate-900 transition-colors"
+        >
+          Reset Levels
+        </button>
+        <button 
+          onclick="clearAllPlayers()" 
+          class="flex-1 bg-slate-950 hover:bg-slate-900 text-slate-500 font-bold py-2 rounded-xl text-[10px] tracking-wider uppercase border border-slate-900 transition-colors"
+        >
+          Wipe Lobby
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // State Model Schema
+    let players = JSON.parse(localStorage.getItem('munchkin_players_v2')) || [];
+    let currentTurnIndex = parseInt(localStorage.getItem('munchkin_turn_index_v2')) || 0;
+    let gameStarted = JSON.parse(localStorage.getItem('munchkin_game_started_v2')) || false;
+
+    // Component DOM bindings
+    const playersListEl = document.getElementById('players-list');
+    const emptyStateEl = document.getElementById('empty-state');
+    const addPlayerCard = document.getElementById('add-player-card');
+    const addPlayerForm = document.getElementById('add-player-form');
+    const nameInput = document.getElementById('player-name-input');
+    const tipBarEl = document.getElementById('tip-bar');
+    const gameStatusBadge = document.getElementById('game-status-badge');
+    const turnNavigationPanel = document.getElementById('turn-navigation-panel');
+    const primaryStateTriggerContainer = document.getElementById('primary-state-trigger-container');
+
+    // Drag-and-Drop Handler Object Holder
+    let sortableInstance = null;
+
+    // Sync state utilities
+    function saveState() {
+      localStorage.setItem('munchkin_players_v2', JSON.stringify(players));
+      localStorage.setItem('munchkin_turn_index_v2', currentTurnIndex.toString());
+      localStorage.setItem('munchkin_game_started_v2', JSON.stringify(gameStarted));
+    }
+
+    // Comprehensive rendering system
+    function render() {
+      // 1. Manage Empty State Presence
+      if (players.length === 0) {
+        playersListEl.innerHTML = '';
+        emptyStateEl.classList.remove('hidden');
+        tipBarEl.classList.add('hidden');
+        turnNavigationPanel.classList.add('pointer-events-none', 'opacity-0', 'scale-95');
+        primaryStateTriggerContainer.innerHTML = '';
+        gameStatusBadge.classList.add('hidden');
+        addPlayerCard.classList.remove('hidden');
+        return;
+      }
+
+      emptyStateEl.classList.add('hidden');
+      tipBarEl.classList.remove('hidden');
+      gameStatusBadge.classList.remove('hidden');
+
+      // Index safety guard
+      if (currentTurnIndex >= players.length) {
+        currentTurnIndex = 0;
+      }
+
+      // 2. Render State Control Cards & Tips
+      if (gameStarted) {
+        // Active Game States
+        addPlayerCard.classList.add('hidden'); // Hide party modification menu in action mode
+        tipBarEl.innerHTML = '🔒 Sequence Locked • Play Active';
+        
+        gameStatusBadge.className = 'px-3 py-1 rounded-full text-[10px] font-black tracking-widest bg-emerald-500/10 text-emerald-400 border border-emerald-500/30';
+        gameStatusBadge.innerText = '• ACTIVE';
+
+        // Reveal the active action navigation system
+        turnNavigationPanel.classList.remove('pointer-events-none', 'opacity-0', 'scale-95');
+
+        // Render Stop/Pause Toggle options
+        primaryStateTriggerContainer.innerHTML = `
+          <button 
+            onclick="stopGame()" 
+            class="w-full bg-slate-900 hover:bg-slate-800 text-amber-500 border border-slate-800 font-bold py-3.5 px-6 rounded-2xl active:scale-[0.98] transition-all flex justify-center items-center gap-2 text-sm"
+          >
+            ⚙️ Edit Party / Unlock Reordering
+          </button>
+        `;
+      } else {
+        // Setup/Planning States
+        addPlayerCard.classList.remove('hidden');
+        tipBarEl.innerHTML = '↕ Drag ☰ handles to customize turn rotation order';
+
+        gameStatusBadge.className = 'px-3 py-1 rounded-full text-[10px] font-black tracking-widest bg-amber-500/10 text-amber-500 border border-amber-500/30';
+        gameStatusBadge.innerText = '⚙️ SETUP';
+
+        // Retract turn controller
+        turnNavigationPanel.classList.add('pointer-events-none', 'opacity-0', 'scale-95');
+
+        // Render Primary Activation Trigger
+        primaryStateTriggerContainer.innerHTML = `
+          <button 
+            onclick="startGame()" 
+            class="w-full bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-black tracking-widest text-base py-4 px-6 rounded-2xl shadow-lg active:scale-[0.98] transition-all flex justify-center items-center gap-2 border border-emerald-400"
+          >
+            ⚔️ START GAME
+          </button>
+        `;
+      }
+
+      // 3. Render Players list cards
+      playersListEl.innerHTML = players.map((player, index) => {
+        const isCurrentTurn = gameStarted && (index === currentTurnIndex);
+        const isWinner = player.level >= 10;
+
+        // Visual frame styling flags
+        let cardStyleClasses = 'border-slate-900 bg-slate-900/50';
+        if (isCurrentTurn) {
+          cardStyleClasses = 'pulse-glow bg-slate-900/90 scale-[1.02]';
+        } else if (isWinner) {
+          cardStyleClasses = 'border-emerald-500/50 bg-emerald-950/10';
+        }
+
+        return `
+          <div data-id="${player.id}" class="relative border ${cardStyleClasses} rounded-2xl p-4 flex items-center justify-between shadow-md transition-all duration-300 touch-none">
+            
+            <!-- Left Side: Handle, Avatar, Labels -->
+            <div class="flex items-center gap-3">
+              <!-- Reorder Drag Icon Handle: Hidden during active combat modes -->
+              ${!gameStarted ? `
+                <div class="drag-handle text-slate-700 hover:text-amber-500 p-1 cursor-grab active:cursor-grabbing font-bold text-lg select-none">
+                  ☰
+                </div>
+              ` : ''}
+
+              <!-- Avatar generation -->
+              <img 
+                src="https://api.dicebear.com/7.x/adventurer/svg?seed=${encodeURIComponent(player.name)}" 
+                alt="${player.name}" 
+                class="w-12 h-12 rounded-xl bg-slate-950 border ${isCurrentTurn ? 'border-amber-400' : 'border-slate-800'} p-0.5"
+              >
+
+              <!-- Identity metadata block -->
+              <div>
+                <h3 class="font-extrabold text-base text-slate-100 max-w-[120px] sm:max-w-[170px] truncate">${player.name}</h3>
+                <div class="flex flex-col gap-0.5">
+                  ${isCurrentTurn ? '<span class="text-[9px] text-amber-400 font-bold tracking-widest">⚔️ CURRENT TURN</span>' : ''}
+                  ${isWinner ? '<span class="text-[9px] text-emerald-400 font-black tracking-widest animate-pulse">👑 VICTOR (LEVEL 10+)</span>' : ''}
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Side: Level Adjustment Core UI -->
+            <div class="flex items-center gap-3 z-10">
+              <!-- Decrease Counter -->
+              <button 
+                onclick="event.stopPropagation(); changeLevel('${player.id}', -1)"
+                class="w-11 h-11 flex items-center justify-center bg-slate-950/80 border border-slate-800 rounded-xl hover:bg-slate-800 active:scale-90 text-red-400 font-bold text-xl transition-all"
+              >
+                −
+              </button>
+
+              <!-- Score values display block -->
+              <div class="w-10 text-center">
+                <div class="text-3xl font-black ${isWinner ? 'text-emerald-400' : isCurrentTurn ? 'text-amber-400' : 'text-slate-100'}">${player.level}</div>
+                <span class="text-[9px] text-slate-500 uppercase tracking-widest font-bold">Level</span>
+              </div>
+
+              <!-- Increase Counter -->
+              <button 
+                onclick="event.stopPropagation(); changeLevel('${player.id}', 1)"
+                class="w-11 h-11 flex items-center justify-center bg-amber-600 hover:bg-amber-500 active:scale-90 text-slate-950 font-black text-xl rounded-xl transition-all shadow-md shadow-amber-950/40"
+              >
+                +
+              </button>
+            </div>
+
+            <!-- Individual Member Dismissal / Trash Action Pin (Setup Mode exclusive) -->
+            ${!gameStarted ? `
+              <button 
+                onclick="event.stopPropagation(); deletePlayer('${player.id}')"
+                class="absolute -top-1 -right-1 bg-slate-900 text-slate-500 w-6 h-6 rounded-full text-[10px] flex items-center justify-center border border-slate-800 hover:bg-rose-950 hover:text-rose-400 transition-colors"
+                title="Remove Player"
+              >
+                ✕
+              </button>
+            ` : ''}
+
+          </div>
+        `;
+      }).join('');
+
+      // Update Drag-and-Drop capability dynamically based on start/stop conditions
+      updateSortableState();
+    }
+
+    // Start Campaign Mode Trigger
+    window.startGame = function() {
+      if (players.length === 0) return;
+      gameStarted = true;
+      currentTurnIndex = 0; // Default turn track initialization point
+      saveState();
+      render();
+    };
+
+    // Pause/Edit Campaign Mode Trigger
+    window.stopGame = function() {
+      gameStarted = false;
+      saveState();
+      render();
+    };
+
+    // Instantiate and Manage Sortable Drag & Drop Controller
+    function initSortable() {
+      if (sortableInstance) return;
+
+      sortableInstance = new Sortable(playersListEl, {
+        handle: '.drag-handle',
+        animation: 250,
+        ghostClass: 'sortable-ghost',
+        onEnd: function (evt) {
+          // Re-map internal array hierarchy index keys match the DOM transformation shifts
+          const movedItem = players.splice(evt.oldIndex, 1)[0];
+          players.splice(evt.newIndex, 0, movedItem);
+          saveState();
+          render();
+        },
+      });
+    }
+
+    // Toggle drag action properties dynamically
+    function updateSortableState() {
+      if (players.length > 0 && !gameStarted) {
+        initSortable();
+        if (sortableInstance) {
+          sortableInstance.option("disabled", false);
+        }
+      } else if (sortableInstance) {
+        sortableInstance.option("disabled", true);
+      }
+    }
+
+    // Party Registrations Appending logic
+    addPlayerForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const name = nameInput.value.trim();
+      if (!name) return;
+
+      players.push({
+        id: Date.now().toString(),
+        name: name,
+        level: 1
+      });
+
+      nameInput.value = '';
+      saveState();
+      render();
+    });
+
+    // Step cycle turns forwards (Next Turn)
+    window.nextTurn = function() {
+      if (players.length <= 1) return;
+      currentTurnIndex = (currentTurnIndex + 1) % players.length;
+      saveState();
+      render();
+    };
+
+    // Step cycle turns backwards (Previous Turn helper)
+    window.prevTurn = function() {
+      if (players.length <= 1) return;
+      currentTurnIndex = (currentTurnIndex - 1 + players.length) % players.length;
+      saveState();
+      render();
+    };
+
+    // Increment/Decrement Player Levels
+    window.changeLevel = function(id, amount) {
+      players = players.map(player => {
+        if (player.id === id) {
+          return { ...player, level: Math.max(1, player.level + amount) };
+        }
+        return player;
+      });
+      saveState();
+      render();
+    };
+
+    // Remove Single Companion
+    window.deletePlayer = function(id) {
+      players = players.filter(p => p.id !== id);
+      saveState();
+      render();
+    };
+
+    // Global Reset Level loops
+    window.resetLevels = function() {
+      if (players.length === 0) return;
+      if (confirm("Are you sure you want to reset all levels back to 1? (Current turn turns back to the first player)")) {
+        players = players.map(p => ({ ...p, level: 1 }));
+        currentTurnIndex = 0;
+        saveState();
+        render();
+      }
+    };
+
+    // Clear whole lobby structures
+    window.clearAllPlayers = function() {
+      if (players.length === 0) return;
+      if (confirm("Wipe party completely? This ends the current campaign.")) {
+        players = [];
+        currentTurnIndex = 0;
+        gameStarted = false;
+        saveState();
+        render();
+      }
+    };
+
+    // Initialize initial render states on boot
+    render();
+  </script>
+</body>
+</html>
